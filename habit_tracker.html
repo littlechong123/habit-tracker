@@ -1763,6 +1763,61 @@
       let lastUndoSnapshot = null;
       let toastTimer = null;
 
+      const CLOUD_SYNC_KEY = 'habit_tracker_gh_sync_v1';
+      const GIST_FILENAME = 'habit-tracker-sync.json';
+
+      function loadCloudConfig() {
+        try {
+          const raw = localStorage.getItem(CLOUD_SYNC_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.token === 'string' && parsed.token.trim()) {
+            return {
+              token: parsed.token.trim(),
+              gistId: parsed.gistId || '',
+              lastSyncedAt: parsed.lastSyncedAt || '',
+              pendingPush: Boolean(parsed.pendingPush)
+            };
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      let cloudConfig = loadCloudConfig();
+      let cloudStatus = cloudConfig ? 'syncing' : 'local'; // 'local' | 'syncing' | 'synced' | 'offline' | 'error'
+      let cloudErrorMsg = '';
+      let syncInFlight = false;
+      let requeuePush = false;
+      let pushDebounceTimer = null;
+
+      function saveCloudConfig() {
+        try {
+          if (cloudConfig) {
+            localStorage.setItem(CLOUD_SYNC_KEY, JSON.stringify(cloudConfig));
+          } else {
+            localStorage.removeItem(CLOUD_SYNC_KEY);
+          }
+        } catch (_) {}
+      }
+
+      function saveLocalLayersOnly(obj) {
+        const json = JSON.stringify(obj);
+        try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+        try { sessionStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+        try { window.name = WINDOW_NAME_PREFIX + json; } catch (_) {}
+        if (!storageCaps.localOk) {
+          try {
+            const ht0 = encodeHT0Sync(obj);
+            if (ht0.length <= 8000) {
+              writeHashCode(ht0);
+            } else {
+              encodeSyncCode(obj).then((ht1) => writeHashCode(ht1)).catch(() => {});
+            }
+          } catch (_) {}
+        }
+        saveToIDB(obj);
+      }
+
       function updateSaveIndicator(justSaved) {
         const el = document.getElementById('save-status-text');
         const dot = document.getElementById('save-dot');
@@ -1774,46 +1829,257 @@
           return;
         }
 
+        if (cloudConfig) {
+          if (cloudStatus === 'syncing') {
+            dot.classList.add('warn');
+            el.textContent = 'Syncing…';
+          } else if (cloudStatus === 'offline') {
+            dot.classList.add('warn');
+            el.textContent = 'Offline · local';
+          } else if (cloudStatus === 'error') {
+            dot.classList.add('warn');
+            el.textContent = 'Sync error';
+          } else {
+            dot.classList.remove('warn');
+            el.textContent = 'Cloud synced';
+          }
+          return;
+        }
+
         dot.classList.remove('warn');
         if (justSaved) {
-          el.textContent = 'Saved just now';
+          el.textContent = 'Saved locally';
           clearTimeout(updateSaveIndicator._t);
           updateSaveIndicator._t = setTimeout(() => {
-            el.textContent = storageCaps.localOk ? 'Auto-saved' : 'Saved in URL';
+            el.textContent = storageCaps.localOk ? 'Local only' : 'Saved in URL';
           }, 1600);
         } else {
-          el.textContent = storageCaps.localOk ? 'Auto-saved' : 'Saved in URL';
+          el.textContent = storageCaps.localOk ? 'Local only' : 'Saved in URL';
         }
+      }
+
+      async function ghFetch(path, options) {
+        if (!cloudConfig || !cloudConfig.token) throw new Error('Not connected');
+        const headers = {
+          'Authorization': 'Bearer ' + cloudConfig.token,
+          'Accept': 'application/vnd.github+json'
+        };
+        if (options && options.body) {
+          headers['Content-Type'] = 'application/json';
+        }
+        const res = await fetch('https://api.github.com' + path, Object.assign({
+          cache: 'no-store',
+          headers
+        }, options || {}));
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          try {
+            const j = await res.json();
+            if (j && j.message) detail = j.message;
+          } catch (_) {}
+          const err = new Error(detail);
+          err.status = res.status;
+          throw err;
+        }
+        return res.json();
+      }
+
+      async function ensureGistId() {
+        if (!cloudConfig) throw new Error('Not connected');
+        if (cloudConfig.gistId) return { gistId: cloudConfig.gistId, existed: true };
+        const gists = await ghFetch('/gists?per_page=100');
+        const found = Array.isArray(gists) && gists.find(g => g && g.files && g.files[GIST_FILENAME]);
+        if (found) {
+          cloudConfig.gistId = found.id;
+          saveCloudConfig();
+          return { gistId: found.id, existed: true };
+        }
+        const created = await ghFetch('/gists', {
+          method: 'POST',
+          body: JSON.stringify({
+            description: 'Habit Tracker Cloud Sync (Private)',
+            public: false,
+            files: {
+              [GIST_FILENAME]: { content: JSON.stringify(state) }
+            }
+          })
+        });
+        cloudConfig.gistId = created.id;
+        cloudConfig.lastSyncedAt = new Date().toISOString();
+        cloudConfig.pendingPush = false;
+        saveCloudConfig();
+        return { gistId: created.id, existed: false };
+      }
+
+      async function pushCloudState() {
+        if (!cloudConfig) return;
+        if (syncInFlight) {
+          requeuePush = true;
+          return;
+        }
+        syncInFlight = true;
+        cloudStatus = 'syncing';
+        cloudErrorMsg = '';
+        updateSaveIndicator();
+
+        try {
+          const { gistId } = await ensureGistId();
+          await ghFetch('/gists/' + encodeURIComponent(gistId), {
+            method: 'PATCH',
+            body: JSON.stringify({
+              files: {
+                [GIST_FILENAME]: { content: JSON.stringify(state) }
+              }
+            })
+          });
+          cloudConfig.lastSyncedAt = new Date().toISOString();
+          cloudConfig.pendingPush = false;
+          saveCloudConfig();
+          cloudStatus = 'synced';
+        } catch (err) {
+          if (cloudConfig) {
+            cloudConfig.pendingPush = true;
+            saveCloudConfig();
+          }
+          if (err && (err.status === 401 || err.status === 403)) {
+            cloudStatus = 'error';
+            cloudErrorMsg = 'Token rejected (' + err.message + ')';
+          } else if (err && err.status === 404 && cloudConfig) {
+            cloudConfig.gistId = '';
+            saveCloudConfig();
+            cloudStatus = 'error';
+            cloudErrorMsg = 'Sync gist not found; tap Sync Now to recreate';
+          } else {
+            cloudStatus = navigator.onLine ? 'error' : 'offline';
+            cloudErrorMsg = err ? err.message : 'Network error';
+          }
+        } finally {
+          syncInFlight = false;
+          updateSaveIndicator();
+          if (requeuePush) {
+            requeuePush = false;
+            pushCloudState();
+          }
+        }
+      }
+
+      async function pullCloudState(showSuccessToast) {
+        if (!cloudConfig || syncInFlight) return;
+        syncInFlight = true;
+        cloudStatus = 'syncing';
+        cloudErrorMsg = '';
+        updateSaveIndicator();
+
+        try {
+          const { gistId, existed } = await ensureGistId();
+          if (!existed) {
+            cloudStatus = 'synced';
+            if (showSuccessToast) showToast('Cloud sync connected');
+            return;
+          }
+          const gist = await ghFetch('/gists/' + encodeURIComponent(gistId));
+          const fileObj = gist && gist.files && gist.files[GIST_FILENAME];
+          let rawContent = fileObj && fileObj.content ? fileObj.content : '';
+          if (fileObj && fileObj.truncated && fileObj.raw_url) {
+            const r = await fetch(fileObj.raw_url, { cache: 'no-store' });
+            rawContent = await r.text();
+          }
+          let cloudState = null;
+          if (rawContent) {
+            try { cloudState = normalizeState(JSON.parse(rawContent)); } catch (_) {}
+          }
+
+          if (!cloudState) {
+            // Cloud file empty — push local
+            await ghFetch('/gists/' + encodeURIComponent(gistId), {
+              method: 'PATCH',
+              body: JSON.stringify({
+                files: { [GIST_FILENAME]: { content: JSON.stringify(state) } }
+              })
+            });
+          } else {
+            const tLocal = Date.parse(state.updatedAt) || 0;
+            const tCloud = Date.parse(cloudState.updatedAt) || 0;
+
+            if (tCloud > tLocal && !cloudConfig.pendingPush) {
+              // Cloud is newer & no unsaved local offline edits -> adopt cloud cleanly (preserves unchecks/deletes)
+              state = cloudState;
+              saveLocalLayersOnly(state);
+              applyTheme();
+              render();
+            } else if (tCloud > tLocal && cloudConfig.pendingPush) {
+              // Both changed independently while offline -> smart merge and push
+              state = mergeStates(state, cloudState);
+              saveLocalLayersOnly(state);
+              await ghFetch('/gists/' + encodeURIComponent(gistId), {
+                method: 'PATCH',
+                body: JSON.stringify({
+                  files: { [GIST_FILENAME]: { content: JSON.stringify(state) } }
+                })
+              });
+              applyTheme();
+              render();
+            } else if (tLocal > tCloud || cloudConfig.pendingPush) {
+              // Local is newer -> push local to cloud
+              await ghFetch('/gists/' + encodeURIComponent(gistId), {
+                method: 'PATCH',
+                body: JSON.stringify({
+                  files: { [GIST_FILENAME]: { content: JSON.stringify(state) } }
+                })
+              });
+            }
+          }
+
+          cloudConfig.lastSyncedAt = new Date().toISOString();
+          cloudConfig.pendingPush = false;
+          saveCloudConfig();
+          cloudStatus = 'synced';
+          if (showSuccessToast) showToast('Synced with cloud');
+        } catch (err) {
+          if (err && (err.status === 401 || err.status === 403)) {
+            cloudStatus = 'error';
+            cloudErrorMsg = 'Token rejected (' + err.message + ')';
+            if (showSuccessToast) showToast('Invalid GitHub token');
+          } else if (err && err.status === 404 && cloudConfig) {
+            cloudConfig.gistId = '';
+            saveCloudConfig();
+            cloudStatus = 'error';
+            cloudErrorMsg = 'Sync gist missing';
+          } else {
+            cloudStatus = navigator.onLine ? 'error' : 'offline';
+            cloudErrorMsg = err ? err.message : 'Network error';
+            if (showSuccessToast) showToast('Sync failed: ' + cloudErrorMsg);
+          }
+        } finally {
+          syncInFlight = false;
+          updateSaveIndicator();
+          if (requeuePush) {
+            requeuePush = false;
+            pushCloudState();
+          }
+        }
+      }
+
+      function scheduleCloudPush() {
+        if (!cloudConfig) return;
+        cloudConfig.pendingPush = true;
+        saveCloudConfig();
+        cloudStatus = 'syncing';
+        updateSaveIndicator();
+        clearTimeout(pushDebounceTimer);
+        pushDebounceTimer = setTimeout(() => {
+          pushCloudState();
+        }, 350);
       }
 
       function persistState(silent) {
         state.updatedAt = new Date().toISOString();
-        const json = JSON.stringify(state);
-
-        // Layer 1: localStorage
-        try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
-
-        // Layer 2: sessionStorage
-        try { sessionStorage.setItem(STORAGE_KEY, json); } catch (_) {}
-
-        // Layer 3: window.name (survives reloads inside sandboxes & file://)
-        try { window.name = WINDOW_NAME_PREFIX + json; } catch (_) {}
-
-        // Layer 4: URL hash (synchronous for instant refresh survival in Safari file:// & iframes)
-        try {
-          const ht0 = encodeHT0Sync(state);
-          if (ht0.length <= 8000) {
-            writeHashCode(ht0);
-          } else {
-            // Write compressed hash asynchronously when history grows large
-            encodeSyncCode(state).then((ht1) => writeHashCode(ht1)).catch(() => {});
-          }
-        } catch (_) {}
-
-        // Layer 5: IndexedDB mirror
-        saveToIDB(state);
-
-        if (!silent) updateSaveIndicator(true);
+        saveLocalLayersOnly(state);
+        if (cloudConfig) {
+          scheduleCloudPush();
+        } else if (!silent) {
+          updateSaveIndicator(true);
+        }
       }
 
       // Async hydration from IndexedDB & compressed URL hash (#s=HT1:...)
@@ -1835,13 +2101,13 @@
         const tWin = Date.parse(winner.updatedAt) || 0;
         if (tWin > tCur) {
           state = winner;
-          // Mirror restored state across synchronous layers without changing updatedAt
-          const json = JSON.stringify(state);
-          try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
-          try { sessionStorage.setItem(STORAGE_KEY, json); } catch (_) {}
-          try { window.name = WINDOW_NAME_PREFIX + json; } catch (_) {}
+          saveLocalLayersOnly(state);
           applyTheme();
           render();
+        }
+        // After local hydration finishes, pull latest from Cloud Sync if connected
+        if (cloudConfig) {
+          pullCloudState(false);
         }
       });
 
@@ -2850,12 +3116,36 @@
         const syncCode = await encodeSyncCode(state);
         const canNativeShare = typeof navigator.share === 'function';
         const curTheme = state.themePreference || 'system';
-        const activeLayers = [
-          storageCaps.localOk ? 'localStorage' : null,
-          storageCaps.hashOk ? 'URL Hash' : null,
-          storageCaps.windowNameOk ? 'Tab Memory' : null,
-          storageCaps.sessionOk ? 'sessionStorage' : null
-        ].filter(Boolean).join(' · ');
+        const lastSyncLabel = cloudConfig && cloudConfig.lastSyncedAt
+          ? new Date(cloudConfig.lastSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          : 'Not synced yet';
+
+        const cloudSectionHtml = cloudConfig
+          ? `
+            <div class="sync-block" style="border-color: var(--ht-success);">
+              <h4>Cloud Auto-Sync Active</h4>
+              <p>
+                Automatically syncing Safari, Chrome &amp; iPhone via your <strong>Private GitHub Gist</strong>.<br/>
+                Status: <strong>${esc(cloudStatus === 'synced' ? 'Synced (' + lastSyncLabel + ')' : cloudStatus === 'syncing' ? 'Syncing…' : cloudErrorMsg || cloudStatus)}</strong>
+              </p>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn-primary" id="cloud-sync-now-btn" style="flex:1;">Sync Now</button>
+                <button type="button" class="btn-danger" id="cloud-disconnect-btn" style="flex:1;">Disconnect</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="sync-block">
+              <h4>Automatic Cloud Sync (Safari ↔ Chrome ↔ iPhone)</h4>
+              <p>Connect your GitHub account once on each browser/device. Every check-off and edit saves to a <strong>private secret Gist</strong> automatically so Safari and Chrome always stay in sync.</p>
+              <a href="https://github.com/settings/tokens/new?scopes=gist&description=Habit+Tracker+Sync" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none; margin-bottom:10px;">
+                1. Create GitHub Sync Token ↗
+              </a>
+              <input id="gh-token-input" class="form-input" type="password" autocomplete="off" spellcheck="false" placeholder="2. Paste token here (ghp_... or github_pat_...)" style="margin-bottom:8px;" />
+              <button type="button" class="btn-primary" id="cloud-connect-btn">Enable Auto-Sync</button>
+              <p style="margin:8px 0 0; font-size:12px; color:var(--ht-text-muted);">Paste the same token once in Safari and once in Chrome — both automatically find the same private sync file. Your token is stored only on your device.</p>
+            </div>
+          `;
 
         openModal(`
           <div class="sheet-header">
@@ -2863,43 +3153,7 @@
             <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
           </div>
 
-          <div class="sync-block">
-            <h4>Storage Status</h4>
-            <p style="margin-bottom:0;">
-              ${storageCaps.isRestrictedPreview
-                ? '<strong>Preview sandbox detected:</strong> This preview frame restricts persistent browser storage when refreshed by the host app. Tap <strong>Export Updated HTML Artifact</strong> below and open it in <strong>Safari</strong> (or add to Home Screen) so your records persist permanently across refreshes.'
-                : `Active persistence: <strong>${esc(activeLayers || 'URL Hash')}</strong>. Every check-off and edit saves automatically and survives refreshes.`}
-            </p>
-          </div>
-
-          <div class="sync-block">
-            <h4>1-Tap Transfer to Another Device</h4>
-            <p>Copy or AirDrop this Sync Code to transfer your latest progress &amp; items to iPhone, iPad, or Mac.</p>
-            <div class="btn-row" style="margin-top:0;">
-              <button type="button" class="btn-primary" id="copy-sync-btn" style="flex:1;">Copy Sync Code</button>
-              ${canNativeShare ? `<button type="button" class="btn-secondary" id="share-sync-btn" style="flex:1;">Share / AirDrop</button>` : ''}
-            </div>
-          </div>
-
-          <div class="sync-block">
-            <h4>Import Sync Code</h4>
-            <p>Paste a Sync Code from your other device below. <strong>Merge</strong> safely combines check-ins from both devices.</p>
-            <textarea id="import-sync-input" class="form-textarea" placeholder="Paste HT1:... code here"></textarea>
-            <div class="btn-row">
-              <button type="button" class="btn-primary" id="import-merge-btn" style="flex:1;">Merge Progress</button>
-              <button type="button" class="btn-secondary" id="import-replace-btn" style="flex:1;">Replace All</button>
-            </div>
-          </div>
-
-          <div class="sync-block">
-            <h4>Export Updated Artifact &amp; Backup</h4>
-            <p>Download a fresh self-contained HTML file with all your current habits and history baked in, or save/restore a JSON backup.</p>
-            <button type="button" class="btn-secondary" id="export-html-btn" style="margin-bottom:8px;">Export Updated HTML Artifact</button>
-            <div class="btn-row" style="margin-top:0;">
-              <button type="button" class="btn-secondary" id="export-json-btn" style="flex:1;">Save JSON</button>
-              <button type="button" class="btn-secondary" id="import-json-btn" style="flex:1;">Restore JSON</button>
-            </div>
-          </div>
+          ${cloudSectionHtml}
 
           <div class="sync-block">
             <h4>Appearance</h4>
@@ -2911,15 +3165,84 @@
             </div>
           </div>
 
+          <div class="sync-block">
+            <h4>Manual Sync Code &amp; Backup</h4>
+            <p>Optional offline transfer or backup without cloud sync.</p>
+            <div class="btn-row" style="margin-top:0; margin-bottom:8px;">
+              <button type="button" class="btn-secondary" id="copy-sync-btn" style="flex:1;">Copy Sync Code</button>
+              ${canNativeShare ? `<button type="button" class="btn-secondary" id="share-sync-btn" style="flex:1;">Share / AirDrop</button>` : ''}
+            </div>
+            <textarea id="import-sync-input" class="form-textarea" placeholder="Paste HT1:... Sync Code here to import"></textarea>
+            <div class="btn-row" style="margin-bottom:10px;">
+              <button type="button" class="btn-secondary" id="import-merge-btn" style="flex:1;">Merge Code</button>
+              <button type="button" class="btn-secondary" id="import-replace-btn" style="flex:1;">Replace All</button>
+            </div>
+            <button type="button" class="btn-secondary" id="export-html-btn" style="margin-bottom:8px;">Export Updated HTML</button>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary" id="export-json-btn" style="flex:1;">Save JSON</button>
+              <button type="button" class="btn-secondary" id="import-json-btn" style="flex:1;">Restore JSON</button>
+            </div>
+          </div>
+
           <details class="pwa-guide">
             <summary><span>How to install on iPhone Home Screen (Safari PWA)</span><span>▾</span></summary>
             <ol>
-              <li>Tap <strong>Export Updated HTML Artifact</strong> above to save the single HTML file.</li>
-              <li>Drop that file onto any free zero-account static host (such as <em>Netlify Drop</em> or <em>Tiiny.host</em>) to get a private HTTPS link.</li>
-              <li>Open that link in <strong>iOS Safari</strong> → tap <strong>Share</strong> → <strong>Add to Home Screen</strong>. It will open full-screen like a native app and auto-save every tap.</li>
+              <li>Open your GitHub Pages <code>https://</code> link in <strong>iPhone Safari</strong>.</li>
+              <li>Tap <strong>Sync</strong> above and paste your GitHub Sync Token once to enable automatic cloud sync.</li>
+              <li>Tap Safari's <strong>Share</strong> button → <strong>Add to Home Screen</strong>.</li>
             </ol>
           </details>
         `);
+
+        const connectBtn = document.getElementById('cloud-connect-btn');
+        if (connectBtn) {
+          connectBtn.addEventListener('click', async () => {
+            const inp = document.getElementById('gh-token-input');
+            const token = inp ? inp.value.trim() : '';
+            if (!token) {
+              showToast('Paste your GitHub token first');
+              return;
+            }
+            connectBtn.disabled = true;
+            connectBtn.textContent = 'Connecting…';
+            cloudConfig = { token, gistId: '', lastSyncedAt: '', pendingPush: false };
+            saveCloudConfig();
+            await pullCloudState(true);
+            if (cloudStatus === 'error') {
+              cloudConfig = null;
+              saveCloudConfig();
+              updateSaveIndicator();
+              connectBtn.disabled = false;
+              connectBtn.textContent = 'Enable Auto-Sync';
+              showToast(cloudErrorMsg || 'Could not connect — check token has gist scope');
+            } else {
+              closeModal();
+            }
+          });
+        }
+
+        const syncNowBtn = document.getElementById('cloud-sync-now-btn');
+        if (syncNowBtn) {
+          syncNowBtn.addEventListener('click', async () => {
+            syncNowBtn.disabled = true;
+            syncNowBtn.textContent = 'Syncing…';
+            await pullCloudState(true);
+            if (modalBackdrop.classList.contains('open')) openSyncModal();
+          });
+        }
+
+        const disconnectBtn = document.getElementById('cloud-disconnect-btn');
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener('click', () => {
+            cloudConfig = null;
+            cloudStatus = 'local';
+            cloudErrorMsg = '';
+            saveCloudConfig();
+            updateSaveIndicator();
+            closeModal();
+            showToast('Cloud sync disconnected on this browser');
+          });
+        }
 
         document.getElementById('copy-sync-btn').addEventListener('click', async () => {
           try {
@@ -3081,10 +3404,22 @@
       }
 
       setInterval(checkMidnightRollover, 30000);
+      setInterval(() => {
+        if (cloudConfig && document.visibilityState === 'visible') pullCloudState(false);
+      }, 45000);
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkMidnightRollover();
+        if (document.visibilityState === 'visible') {
+          checkMidnightRollover();
+          if (cloudConfig) pullCloudState(false);
+        }
       });
-      window.addEventListener('focus', checkMidnightRollover);
+      window.addEventListener('focus', () => {
+        checkMidnightRollover();
+        if (cloudConfig) pullCloudState(false);
+      });
+      window.addEventListener('online', () => {
+        if (cloudConfig) pullCloudState(false);
+      });
 
       function renderStorageNotice() {
         const slot = document.getElementById('storage-notice-slot');
