@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Habits" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" id="meta-theme-color" />
+  <title>Habit Tracker</title>
+  <style>
+    /* Theme tokens scoped to body so host :root tokens are never overridden */
+    body {
+      --ht-bg: #f2f2f7;
+      --ht-surface: #ffffff;
+      --ht-surface-elevated: #ffffff;
+      --ht-surface-hover: #f9f9fb;
+      --ht-surface-checked: #f7f7fa;
+      --ht-border: #e5e5ea;
+      --ht-border-strong: #d1d1d6;
+      --ht-text: #1c1c1e;
+      --ht-text-secondary: #6e6e73;
+      --ht-text-muted: #8e8e93;
+      --ht-check-border: #c7c7cc;
+      --ht-check-fill: #1c1c1e;
+      --ht-check-mark: #ffffff;
+      --ht-accent: #1c1c1e;
+      --ht-accent-fg: #ffffff;
+      --ht-success: #16a34a;
+      --ht-success-soft: rgba(22, 163, 74, 0.12);
+      --ht-danger: #dc2626;
+      --ht-danger-soft: rgba(220, 38, 38, 0.12);
+      --ht-glass: rgba(242, 242, 247, 0.84);
+      --ht-sheet-bg: #ffffff;
+      --ht-input-bg: #f2f2f7;
+      --ht-heat-0: #e5e5ea;
+      --ht-heat-1: #bbf7d0;
+      --ht-heat-2: #4ade80;
+      --ht-heat-3: #16a34a;
+      --ht-heat-4: #15803d;
+      --ht-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --ht-modal-backdrop: rgba(0, 0, 0, 0.45);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --ht-bg: #000000;
+        --ht-surface: #0e0e10;
+        --ht-surface-elevated: #161619;
+        --ht-surface-hover: #151518;
+        --ht-surface-checked: #0a0a0c;
+        --ht-border: #242428;
+        --ht-border-strong: #36363c;
+        --ht-text: #f5f5f7;
+        --ht-text-secondary: #8e8e93;
+        --ht-text-muted: #6c6c72;
+        --ht-check-border: #d4d4d8;
+        --ht-check-fill: #f5f5f7;
+        --ht-check-mark: #000000;
+        --ht-accent: #f5f5f7;
+        --ht-accent-fg: #000000;
+        --ht-success: #4ade80;
+        --ht-success-soft: rgba(74, 222, 128, 0.14);
+        --ht-danger: #f87171;
+        --ht-danger-soft: rgba(248, 113, 113, 0.14);
+        --ht-glass: rgba(0, 0, 0, 0.82);
+        --ht-sheet-bg: #141417;
+        --ht-input-bg: #1e1e22;
+        --ht-heat-0: #1b1b1f;
+        --ht-heat-1: #14532d;
+        --ht-heat-2: #15803d;
+        --ht-heat-3: #22c55e;
+        --ht-heat-4: #4ade80;
+        --ht-shadow: none;
+        --ht-modal-backdrop: rgba(0, 0, 0, 0.72);
+      }
+    }
+
+    body[data-theme="dark"] {
+      --ht-bg: #000000;
+      --ht-surface: #0e0e10;
+      --ht-surface-elevated: #161619;
+      --ht-surface-hover: #151518;
+      --ht-surface-checked: #0a0a0c;
+      --ht-border: #242428;
+      --ht-border-strong: #36363c;
+      --ht-text: #f5f5f7;
+      --ht-text-secondary: #8e8e93;
+      --ht-text-muted: #6c6c72;
+      --ht-check-border: #d4d4d8;
+      --ht-check-fill: #f5f5f7;
+      --ht-check-mark: #000000;
+      --ht-accent: #f5f5f7;
+      --ht-accent-fg: #000000;
+      --ht-success: #4ade80;
+      --ht-success-soft: rgba(74, 222, 128, 0.14);
+      --ht-danger: #f87171;
+      --ht-danger-soft: rgba(248, 113, 113, 0.14);
+      --ht-glass: rgba(0, 0, 0, 0.82);
+      --ht-sheet-bg: #141417;
+      --ht-input-bg: #1e1e22;
+      --ht-heat-0: #1b1b1f;
+      --ht-heat-1: #14532d;
+      --ht-heat-2: #15803d;
+      --ht-heat-3: #22c55e;
+      --ht-heat-4: #4ade80;
+      --ht-shadow: none;
+      --ht-modal-backdrop: rgba(0, 0, 0, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ht-bg);
+      color: var(--ht-text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* Sticky iOS Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--ht-glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--ht-border);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .top-header-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left {
+      min-width: 0;
+    }
+
+    .header-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .header-date {
+      font-size: 13px;
+      color: var(--ht-text-secondary);
+      font-weight: 500;
+    }
+
+    .header-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ht-text-secondary);
+    }
+
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--ht-text-muted);
+    }
+
+    .save-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ht-success);
+      opacity: 0.9;
+    }
+
+    .save-dot.warn {
+      background: #f59e0b;
+    }
+
+    .storage-notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--ht-surface);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 12.5px;
+      color: var(--ht-text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      line-height: 1.4;
+    }
+
+    .storage-notice strong {
+      color: var(--ht-text);
+    }
+
+    .storage-notice-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--ht-accent);
+      color: var(--ht-accent-fg);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--ht-surface-elevated);
+      border: 1px solid var(--ht-border);
+      color: var(--ht-text);
+      font-size: 13px;
+      font-weight: 500;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-pill-btn.icon-only {
+      width: 36px;
+      padding: 0;
+    }
+
+    .progress-track {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ht-text);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .progress-fill.complete {
+      background: var(--ht-success);
+    }
+
+    /* Main Container */
+    .main-container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 8px 14px 28px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Category Section */
+    .category-block {
+      margin-top: 20px;
+    }
+
+    .category-block:first-child {
+      margin-top: 10px;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 8px;
+      gap: 8px;
+    }
+
+    .category-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ht-text-secondary);
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .category-count {
+      font-size: 12px;
+      color: var(--ht-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .category-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cat-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ht-text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cat-btn:hover, .cat-btn:active {
+      background: var(--ht-surface-elevated);
+      color: var(--ht-text);
+    }
+
+    .habit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Swipe wrapper & Habit Card (matches IMG_0025.png closely) */
+    .habit-swipe-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .swipe-actions {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      z-index: 1;
+    }
+
+    .swipe-btn {
+      width: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .swipe-btn.edit-swipe {
+      background: #3b82f6;
+    }
+
+    .swipe-btn.del-swipe {
+      background: #dc2626;
+    }
+
+    .habit-card {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 12px 15px 16px;
+      background: var(--ht-surface);
+      border: 1px solid var(--ht-border);
+      border-radius: 14px;
+      box-shadow: var(--ht-shadow);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .habit-card.dragging {
+      transition: none;
+    }
+
+    .habit-card.checked {
+      background: var(--ht-surface-checked);
+    }
+
+    .habit-tap-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    /* Rounded square checkbox matching IMG_0025.png */
+    .checkbox-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1.75px solid var(--ht-check-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: transparent;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .habit-card.checked .checkbox-box {
+      background: var(--ht-check-fill);
+      border-color: var(--ht-check-fill);
+      transform: scale(1.04);
+    }
+
+    .checkbox-box svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--ht-check-mark);
+      stroke-width: 2.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .habit-card.checked .checkbox-box svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .habit-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--ht-text);
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      word-break: break-word;
+      transition: opacity 0.18s ease;
+    }
+
+    .habit-card.checked .habit-title {
+      opacity: 0.52;
+      text-decoration: line-through;
+      text-decoration-thickness: 1.25px;
+    }
+
+    .habit-subtitle {
+      font-size: 13px;
+      color: var(--ht-text-secondary);
+      margin-top: 3px;
+      line-height: 1.35;
+      word-break: break-word;
+      transition: opacity 0.18s ease;
+    }
+
+    .habit-card.checked .habit-subtitle {
+      opacity: 0.45;
+    }
+
+    .habit-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+    .habit-badge {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ht-text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .habit-badge.goal-met {
+      color: var(--ht-success);
+    }
+
+    .card-menu-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ht-text-muted);
+      opacity: 0.72;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .card-menu-btn:hover, .card-menu-btn:active {
+      opacity: 1;
+      background: var(--ht-surface-elevated);
+      color: var(--ht-text);
+    }
+
+    .empty-category-card {
+      padding: 14px 16px;
+      border: 1px dashed var(--ht-border-strong);
+      border-radius: 14px;
+      font-size: 13px;
+      color: var(--ht-text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .add-category-row {
+      margin-top: 22px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .add-category-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px dashed var(--ht-border-strong);
+      background: transparent;
+      color: var(--ht-text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .add-category-btn:hover, .add-category-btn:active {
+      background: var(--ht-surface);
+      color: var(--ht-text);
+      border-color: var(--ht-text-muted);
+    }
+
+    /* History / Stats View */
+    .readonly-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--ht-surface);
+      border: 1px solid var(--ht-border);
+      font-size: 12.5px;
+      color: var(--ht-text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 540px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background: var(--ht-surface);
+      border: 1px solid var(--ht-border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--ht-shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ht-text-secondary);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--ht-text-muted);
+      margin-top: 2px;
+    }
+
+    .panel-card {
+      margin-top: 14px;
+      background: var(--ht-surface);
+      border: 1px solid var(--ht-border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--ht-shadow);
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .panel-hint {
+      font-size: 12px;
+      color: var(--ht-text-muted);
+    }
+
+    /* 7-day strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .week-day-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .week-day-btn.selected {
+      background: var(--ht-surface-elevated);
+      border-color: var(--ht-border-strong);
+    }
+
+    .week-day-lbl {
+      font-size: 12px;
+      color: var(--ht-text-secondary);
+      font-weight: 500;
+    }
+
+    .week-day-ring {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid var(--ht-border);
+    }
+
+    .week-day-pct {
+      font-size: 12px;
+      color: var(--ht-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 28-day heatmap */
+    .heatmap-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ht-text-muted);
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .heat-cell {
+      aspect-ratio: 1 / 1;
+      min-height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border: 1.5px solid transparent;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .heat-cell:active {
+      transform: scale(0.94);
+    }
+
+    .heat-cell.selected {
+      border-color: var(--ht-text);
+    }
+
+    .heat-cell.future {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .heat-lvl-0 { background: var(--ht-heat-0); color: var(--ht-text-secondary); }
+    .heat-lvl-1 { background: var(--ht-heat-1); color: #052e16; }
+    .heat-lvl-2 { background: var(--ht-heat-2); color: #052e16; }
+    .heat-lvl-3 { background: var(--ht-heat-3); color: #ffffff; }
+    .heat-lvl-4 { background: var(--ht-heat-4); color: #ffffff; }
+
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) .heat-lvl-1,
+      body:not([data-theme="light"]) .heat-lvl-2 { color: #dcfce7; }
+      body:not([data-theme="light"]) .heat-lvl-3,
+      body:not([data-theme="light"]) .heat-lvl-4 { color: #052e16; }
+    }
+    body[data-theme="dark"] .heat-lvl-1,
+    body[data-theme="dark"] .heat-lvl-2 { color: #dcfce7; }
+    body[data-theme="dark"] .heat-lvl-3,
+    body[data-theme="dark"] .heat-lvl-4 { color: #052e16; }
+
+    /* Read-only day breakdown */
+    .day-detail-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ht-border);
+    }
+
+    .day-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .day-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .day-detail-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--ht-input-bg);
+    }
+
+    .day-detail-item .status-tag {
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .status-tag.done { color: var(--ht-success); }
+    .status-tag.miss { color: var(--ht-text-muted); }
+
+    /* Per-habit history list */
+    .habit-stat-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--ht-border);
+    }
+
+    .habit-stat-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .habit-stat-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .habit-stat-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .habit-stat-meta {
+      font-size: 12px;
+      color: var(--ht-text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-dots {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .mini-dot {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--ht-heat-0);
+    }
+
+    .mini-dot.on {
+      background: var(--ht-success);
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: var(--ht-glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 1px solid var(--ht-border);
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    }
+
+    .bottom-nav-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      min-height: 56px;
+      padding-top: 6px;
+    }
+
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--ht-text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .nav-tab.active {
+      color: var(--ht-text);
+      font-weight: 600;
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--ht-modal-backdrop);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--ht-sheet-bg);
+      border: 1px solid var(--ht-border);
+      border-radius: 20px 20px 0 0;
+      padding: 14px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      animation: slideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 560px) {
+      .sheet {
+        border-radius: 20px;
+        padding: 20px 22px 22px;
+      }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--ht-border-strong);
+      margin: 0 auto 14px;
+    }
+
+    @media (min-width: 560px) {
+      .sheet-handle { display: none; }
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .sheet-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--ht-input-bg);
+      color: var(--ht-text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ht-text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--ht-border);
+      background: var(--ht-input-bg);
+      color: var(--ht-text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--ht-text-secondary);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 78px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: var(--ht-input-bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--ht-border);
+    }
+
+    .segmented.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ht-text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--ht-surface-elevated);
+      color: var(--ht-text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .target-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--ht-input-bg);
+      border: 1px solid var(--ht-border);
+    }
+
+    .stepper-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stepper-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--ht-surface-elevated);
+      border: 1px solid var(--ht-border);
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--ht-accent);
+      color: var(--ht-accent-fg);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--ht-input-bg);
+      border: 1px solid var(--ht-border);
+      color: var(--ht-text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-danger {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--ht-danger-soft);
+      color: var(--ht-danger);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-item {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--ht-input-bg);
+      border: 1px solid var(--ht-border);
+      text-align: left;
+      font-size: 14.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .action-item.danger {
+      color: var(--ht-danger);
+      background: var(--ht-danger-soft);
+      border-color: transparent;
+    }
+
+    .sync-block {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--ht-input-bg);
+      border: 1px solid var(--ht-border);
+      margin-bottom: 12px;
+    }
+
+    .sync-block h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .sync-block p {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      color: var(--ht-text-secondary);
+      line-height: 1.45;
+    }
+
+    details.pwa-guide {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--ht-input-bg);
+      border: 1px solid var(--ht-border);
+      font-size: 12.5px;
+      color: var(--ht-text-secondary);
+    }
+
+    details.pwa-guide summary {
+      font-weight: 600;
+      color: var(--ht-text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.pwa-guide ol {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(20px);
+      z-index: 80;
+      background: var(--ht-text);
+      color: var(--ht-bg);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 28px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-undo {
+      color: var(--ht-bg);
+      text-decoration: underline;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Embedded state updated automatically when using "Export Updated HTML" -->
+  <script id="embedded-seed-data" type="application/json">null</script>
+
+  <!-- Sticky Header -->
+  <header class="top-header">
+    <div class="top-header-inner">
+      <div class="header-left">
+        <div class="header-title-row">
+          <h1 class="header-title" id="header-title">Today</h1>
+          <span class="header-date" id="header-date"></span>
+        </div>
+        <div class="header-sub">
+          <span id="header-progress-text">0 of 10 done</span>
+          <span>·</span>
+          <span class="save-pill"><span class="save-dot" id="save-dot"></span><span id="save-status-text">Auto-saved</span></span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-pill-btn" id="open-sync-btn" type="button" aria-label="Sync and Export">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>Sync</span>
+        </button>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="header-progress-bar"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- TODAY VIEW -->
+    <section id="view-today" class="view-section active" aria-label="Today's Habits">
+      <noscript>
+        <div class="storage-notice" style="display:block; margin-bottom:14px;">
+          <strong>JavaScript is disabled in iOS Files Quick Look.</strong><br/>
+          Apple blocks scripts and saving when tapping an HTML file inside the iPhone Files app. To use this tracker and keep your records across refreshes, host this single file on a free HTTPS link (e.g. tiiny.host or app.netlify.com/drop) and open that link in Safari → Share → Add to Home Screen.
+        </div>
+      </noscript>
+      <div id="storage-notice-slot"></div>
+      <div id="today-categories"></div>
+      <div class="add-category-row">
+        <button class="add-category-btn" id="add-category-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add Category</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- HISTORY VIEW (READ-ONLY) -->
+    <section id="view-history" class="view-section" aria-label="History and Stats">
+      <div class="readonly-banner">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>History is read-only. Habits reset at midnight and are checked off on the Today tab.</span>
+      </div>
+      <div id="history-content"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-tab active" data-tab="today" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.8-5.5"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-tab" data-tab="history" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal / Bottom Sheet Container -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sheet" id="modal-sheet"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button class="toast-undo hidden" id="toast-undo-btn" type="button">Undo</button>
+  </div>
+
+  <!-- Hidden file input for JSON restore -->
+  <input type="file" id="json-file-input" accept="application/json,.json" class="hidden" />
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'habit_tracker_state_v1';
+      const WINDOW_NAME_PREFIX = 'HT_STATE_V1:';
+      const DEFAULT_EPOCH = '1970-01-01T00:00:00.000Z';
+      const IDB_NAME = 'HabitTrackerDB';
+      const IDB_STORE = 'kv';
+      const IDB_KEY = 'state_v1';
+
+      // Default habits directly from IMG_0025.png
+      function createDefaultState() {
+        const now = DEFAULT_EPOCH;
+        return {
+          version: 1,
+          updatedAt: DEFAULT_EPOCH,
+          themePreference: 'system', // 'system' | 'dark' | 'light'
+          categories: [
+            { id: 'cat_sleep', name: 'Sleep' },
+            { id: 'cat_phone', name: 'Phone' },
+            { id: 'cat_body', name: 'Body' }
+          ],
+          habits: [
+            {
+              id: 'h_bed',
+              categoryId: 'cat_sleep',
+              title: 'In bed by 1:30 AM',
+              subtitle: "This week's target",
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_phone_out',
+              categoryId: 'cat_phone',
+              title: 'Phone outside bedroom by 12:15 AM',
+              subtitle: 'Right after your goodnight message · alarm clock instead',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_screen',
+              categoryId: 'cat_phone',
+              title: 'Screen time under 5 h',
+              subtitle: 'Calls and WhatsApp stay on',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_shoulder',
+              categoryId: 'cat_body',
+              title: 'Shoulder rehab exercises',
+              subtitle: 'Your physio plan: bands, scapular work',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_gym',
+              categoryId: 'cat_body',
+              title: 'Gym session',
+              subtitle: 'Legs and core, about 45 min',
+              type: 'weekly',
+              weeklyTarget: 3,
+              createdAt: now
+            },
+            {
+              id: 'h_breakfast',
+              categoryId: 'cat_body',
+              title: 'Breakfast with protein',
+              subtitle: 'Eggs, Greek yogurt or a protein shake',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_creatine',
+              categoryId: 'cat_body',
+              title: 'Take creatine',
+              subtitle: 'Same time each day',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_mobility',
+              categoryId: 'cat_body',
+              title: '10 min mobility',
+              subtitle: '',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_protein',
+              categoryId: 'cat_body',
+              title: '80–100 g protein',
+              subtitle: '',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            },
+            {
+              id: 'h_kcal',
+              categoryId: 'cat_body',
+              title: 'Extra ~400 kcal',
+              subtitle: 'Shake: milk, oats, banana, peanut butter',
+              type: 'daily',
+              weeklyTarget: 7,
+              createdAt: now
+            }
+          ],
+          logs: {}
+        };
+      }
+
+      // ---- Date Helpers (strictly local time, standard midnight reset) ----
+      function formatDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateKey, delta) {
+        const dt = parseDateKey(dateKey);
+        dt.setDate(dt.getDate() + delta);
+        return formatDateKey(dt);
+      }
+
+      function getTodayKey() {
+        return formatDateKey(new Date());
+      }
+
+      function formatFriendlyDate(dateKey) {
+        const dt = parseDateKey(dateKey);
+        return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+
+      function getMondayOfWeek(dateKey) {
+        const dt = parseDateKey(dateKey);
+        const dow = (dt.getDay() + 6) % 7; // Mon=0 .. Sun=6
+        dt.setDate(dt.getDate() - dow);
+        return formatDateKey(dt);
+      }
+
+      // ---- IndexedDB Mirror (extra resilience in Safari/PWA) ----
+      function openIDB() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function saveToIDB(data) {
+        const db = await openIDB();
+        if (!db) return;
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(data, IDB_KEY);
+        } catch (_) {}
+      }
+
+      async function loadFromIDB() {
+        const db = await openIDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      // ---- State Normalization & Persistence ----
+      function normalizeState(raw) {
+        const base = createDefaultState();
+        if (!raw || typeof raw !== 'object') return base;
+        const categories = Array.isArray(raw.categories)
+          ? raw.categories.filter(c => c && c.id && typeof c.name === 'string').map(c => ({ id: String(c.id), name: c.name.trim() || 'Untitled' }))
+          : base.categories;
+        const catIds = new Set(categories.map(c => c.id));
+        const habits = Array.isArray(raw.habits)
+          ? raw.habits.filter(h => h && h.id && typeof h.title === 'string').map(h => ({
+              id: String(h.id),
+              categoryId: catIds.has(h.categoryId) ? h.categoryId : (categories[0]?.id || 'cat_general'),
+              title: h.title.trim() || 'Untitled Habit',
+              subtitle: typeof h.subtitle === 'string' ? h.subtitle.trim() : '',
+              type: h.type === 'weekly' ? 'weekly' : 'daily',
+              weeklyTarget: Math.min(7, Math.max(1, Number(h.weeklyTarget) || (h.type === 'weekly' ? 3 : 7))),
+              createdAt: h.createdAt || base.updatedAt
+            }))
+          : base.habits;
+        const logs = {};
+        if (raw.logs && typeof raw.logs === 'object') {
+          for (const [k, v] of Object.entries(raw.logs)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object') {
+              const cleaned = {};
+              for (const [hid, val] of Object.entries(v)) {
+                if (val) cleaned[hid] = true;
+              }
+              if (Object.keys(cleaned).length > 0) logs[k] = cleaned;
+            }
+          }
+        }
+        return {
+          version: 1,
+          updatedAt: raw.updatedAt || base.updatedAt,
+          themePreference: ['system', 'dark', 'light'].includes(raw.themePreference) ? raw.themePreference : 'system',
+          categories,
+          habits,
+          logs
+        };
+      }
+
+      function readEmbeddedSeed() {
+        const el = document.getElementById('embedded-seed-data');
+        if (!el) return null;
+        try {
+          const parsed = JSON.parse(el.textContent || 'null');
+          return parsed && typeof parsed === 'object' ? normalizeState(parsed) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function bytesToBase64Url(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function base64UrlToBytes(str) {
+        const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+        const bin = atob(padded);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      function encodeHT0Sync(dataObj) {
+        const rawBytes = new TextEncoder().encode(JSON.stringify(dataObj));
+        return 'HT0:' + bytesToBase64Url(rawBytes);
+      }
+
+      function decodeHT0Sync(code) {
+        const clean = String(code || '').trim();
+        if (!clean.startsWith('HT0:')) return null;
+        const bytes = base64UrlToBytes(clean.slice(4));
+        return normalizeState(JSON.parse(new TextDecoder().decode(bytes)));
+      }
+
+      function getHashCode() {
+        try {
+          const h = String(location.hash || '');
+          const m = h.match(/(?:^#|&)s=([^&]+)/);
+          return m ? decodeURIComponent(m[1]) : '';
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function writeHashCode(code) {
+        const target = '#s=' + encodeURIComponent(code);
+        try {
+          history.replaceState(null, '', target);
+          return true;
+        } catch (_) {
+          try {
+            location.replace(target);
+            return true;
+          } catch (__) {
+            return false;
+          }
+        }
+      }
+
+      function detectStorageCaps() {
+        let localOk = false;
+        let sessionOk = false;
+        let hashOk = false;
+        let windowNameOk = false;
+        const inIframe = (function () {
+          try { return window.self !== window.top; } catch (_) { return true; }
+        })();
+        const isEphemeralProtocol = ['about:', 'blob:', 'data:'].includes(location.protocol);
+        const isFileProtocol = location.protocol === 'file:';
+
+        try {
+          const k = '__ht_probe__';
+          localStorage.setItem(k, '1');
+          localOk = localStorage.getItem(k) === '1';
+          localStorage.removeItem(k);
+        } catch (_) {}
+
+        try {
+          const k = '__ht_sprobe__';
+          sessionStorage.setItem(k, '1');
+          sessionOk = sessionStorage.getItem(k) === '1';
+          sessionStorage.removeItem(k);
+        } catch (_) {}
+
+        try {
+          const prev = window.name;
+          window.name = prev;
+          windowNameOk = true;
+        } catch (_) {}
+
+        hashOk = typeof location !== 'undefined';
+
+        return {
+          localOk,
+          sessionOk,
+          hashOk,
+          windowNameOk,
+          inIframe,
+          isEphemeralProtocol,
+          isFileProtocol,
+          // Sandboxed iframes without localStorage or with ephemeral blob/srcdoc URLs
+          // may lose storage when the parent app destroys and recreates the preview frame.
+          isRestrictedPreview: inIframe && (!localOk || isEphemeralProtocol)
+        };
+      }
+
+      const storageCaps = detectStorageCaps();
+
+      function pickNewestState(candidates) {
+        let best = null;
+        let bestTime = -1;
+        for (const c of candidates) {
+          if (!c) continue;
+          const t = Date.parse(c.updatedAt) || 0;
+          if (!best || t > bestTime) {
+            best = c;
+            bestTime = t;
+          }
+        }
+        return best || createDefaultState();
+      }
+
+      function loadInitialState() {
+        const candidates = [];
+
+        // 1. URL hash (#s=HT0:...) — survives Safari file:// refreshes & bookmarks
+        try {
+          const hashCode = getHashCode();
+          if (hashCode && hashCode.startsWith('HT0:')) {
+            const parsed = decodeHT0Sync(hashCode);
+            if (parsed) candidates.push(parsed);
+          }
+        } catch (_) {}
+
+        // 2. localStorage
+        try {
+          const str = localStorage.getItem(STORAGE_KEY);
+          if (str) candidates.push(normalizeState(JSON.parse(str)));
+        } catch (_) {}
+
+        // 3. sessionStorage
+        try {
+          const str = sessionStorage.getItem(STORAGE_KEY);
+          if (str) candidates.push(normalizeState(JSON.parse(str)));
+        } catch (_) {}
+
+        // 4. window.name — survives in-tab/in-frame reloads even when storage is blocked
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            const str = window.name.slice(WINDOW_NAME_PREFIX.length);
+            if (str) candidates.push(normalizeState(JSON.parse(str)));
+          }
+        } catch (_) {}
+
+        // 5. Embedded seed inside exported HTML artifact
+        const embedded = readEmbeddedSeed();
+        if (embedded) candidates.push(embedded);
+
+        return pickNewestState(candidates);
+      }
+
+      let state = loadInitialState();
+      let currentTab = 'today';
+      let currentTodayKey = getTodayKey();
+      let selectedHistoryDate = currentTodayKey;
+      let lastUndoSnapshot = null;
+      let toastTimer = null;
+
+      function updateSaveIndicator(justSaved) {
+        const el = document.getElementById('save-status-text');
+        const dot = document.getElementById('save-dot');
+        if (!el || !dot) return;
+
+        if (storageCaps.isRestrictedPreview) {
+          dot.classList.add('warn');
+          el.textContent = justSaved ? 'Saved in preview' : 'Preview sandbox';
+          return;
+        }
+
+        dot.classList.remove('warn');
+        if (justSaved) {
+          el.textContent = 'Saved just now';
+          clearTimeout(updateSaveIndicator._t);
+          updateSaveIndicator._t = setTimeout(() => {
+            el.textContent = storageCaps.localOk ? 'Auto-saved' : 'Saved in URL';
+          }, 1600);
+        } else {
+          el.textContent = storageCaps.localOk ? 'Auto-saved' : 'Saved in URL';
+        }
+      }
+
+      function persistState(silent) {
+        state.updatedAt = new Date().toISOString();
+        const json = JSON.stringify(state);
+
+        // Layer 1: localStorage
+        try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+
+        // Layer 2: sessionStorage
+        try { sessionStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+
+        // Layer 3: window.name (survives reloads inside sandboxes & file://)
+        try { window.name = WINDOW_NAME_PREFIX + json; } catch (_) {}
+
+        // Layer 4: URL hash (synchronous for instant refresh survival in Safari file:// & iframes)
+        try {
+          const ht0 = encodeHT0Sync(state);
+          if (ht0.length <= 8000) {
+            writeHashCode(ht0);
+          } else {
+            // Write compressed hash asynchronously when history grows large
+            encodeSyncCode(state).then((ht1) => writeHashCode(ht1)).catch(() => {});
+          }
+        } catch (_) {}
+
+        // Layer 5: IndexedDB mirror
+        saveToIDB(state);
+
+        if (!silent) updateSaveIndicator(true);
+      }
+
+      // Async hydration from IndexedDB & compressed URL hash (#s=HT1:...)
+      Promise.all([
+        loadFromIDB().catch(() => null),
+        (async () => {
+          const hc = getHashCode();
+          if (hc && hc.startsWith('HT1:')) {
+            try { return await decodeSyncCode(hc); } catch (_) { return null; }
+          }
+          return null;
+        })()
+      ]).then(([idbRaw, hashState]) => {
+        const candidates = [state];
+        if (idbRaw) candidates.push(normalizeState(idbRaw));
+        if (hashState) candidates.push(hashState);
+        const winner = pickNewestState(candidates);
+        const tCur = Date.parse(state.updatedAt) || 0;
+        const tWin = Date.parse(winner.updatedAt) || 0;
+        if (tWin > tCur) {
+          state = winner;
+          // Mirror restored state across synchronous layers without changing updatedAt
+          const json = JSON.stringify(state);
+          try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+          try { sessionStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+          try { window.name = WINDOW_NAME_PREFIX + json; } catch (_) {}
+          applyTheme();
+          render();
+        }
+      });
+
+      // ---- Theme Management (follows iPhone/Mac system appearance automatically) ----
+      const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function applyTheme() {
+        const pref = state.themePreference || 'system';
+        if (pref === 'system') {
+          document.body.removeAttribute('data-theme');
+        } else {
+          document.body.setAttribute('data-theme', pref);
+        }
+        const isDark = pref === 'dark' || (pref === 'system' && darkMql.matches);
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', isDark ? '#000000' : '#f2f2f7');
+      }
+
+      darkMql.addEventListener('change', applyTheme);
+      window.addEventListener('themechange', applyTheme);
+      applyTheme();
+
+      // ---- Dynamic PWA Icon & Manifest (works when hosted on Safari/iOS) ----
+      function setupPWAAssets() {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 180;
+          c.height = 180;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#0a0a0c';
+          ctx.fillRect(0, 0, 180, 180);
+          ctx.strokeStyle = '#2c2c32';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(14, 14, 152, 152, 34);
+          ctx.stroke();
+          ctx.strokeStyle = '#f5f5f7';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.roundRect(46, 46, 88, 88, 22);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(68, 92);
+          ctx.lineTo(84, 108);
+          ctx.lineTo(116, 72);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+          const iconDataUrl = c.toDataURL('image/png');
+
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = iconDataUrl;
+          document.head.appendChild(appleIcon);
+
+          const manifest = {
+            name: 'Habit Tracker',
+            short_name: 'Habits',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#000000',
+            theme_color: '#000000',
+            icons: [{ src: iconDataUrl, sizes: '180x180', type: 'image/png' }]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = URL.createObjectURL(blob);
+          document.head.appendChild(manifestLink);
+        } catch (_) {}
+      }
+      setupPWAAssets();
+
+      // ---- Metrics & Habit Calculations ----
+      function isChecked(dateKey, habitId) {
+        return Boolean(state.logs[dateKey] && state.logs[dateKey][habitId]);
+      }
+
+      function toggleTodayHabit(habitId) {
+        const key = getTodayKey();
+        if (key !== currentTodayKey) {
+          currentTodayKey = key;
+        }
+        if (!state.logs[key]) state.logs[key] = {};
+        if (state.logs[key][habitId]) {
+          delete state.logs[key][habitId];
+          if (Object.keys(state.logs[key]).length === 0) delete state.logs[key];
+        } else {
+          state.logs[key][habitId] = true;
+        }
+        persistState();
+        render();
+      }
+
+      function getDailyStreak(habitId, todayKey) {
+        let streak = 0;
+        let cursor = isChecked(todayKey, habitId) ? todayKey : addDays(todayKey, -1);
+        while (isChecked(cursor, habitId)) {
+          streak++;
+          cursor = addDays(cursor, -1);
+          if (streak > 3650) break;
+        }
+        return streak;
+      }
+
+      function getBestStreak(habitId) {
+        const dates = Object.keys(state.logs)
+          .filter(k => state.logs[k] && state.logs[k][habitId])
+          .sort();
+        if (dates.length === 0) return 0;
+        let best = 1;
+        let run = 1;
+        for (let i = 1; i < dates.length; i++) {
+          if (addDays(dates[i - 1], 1) === dates[i]) {
+            run++;
+            if (run > best) best = run;
+          } else {
+            run = 1;
+          }
+        }
+        return best;
+      }
+
+      function getWeeklyCount(habitId, todayKey) {
+        const mon = getMondayOfWeek(todayKey);
+        let count = 0;
+        let cursor = mon;
+        for (let i = 0; i < 7; i++) {
+          if (isChecked(cursor, habitId)) count++;
+          if (cursor === todayKey) break;
+          cursor = addDays(cursor, 1);
+        }
+        return count;
+      }
+
+      function getDayCompletion(dateKey) {
+        const total = state.habits.length;
+        if (total === 0) return { done: 0, total: 0, pct: 0 };
+        let done = 0;
+        for (const h of state.habits) {
+          if (isChecked(dateKey, h.id)) done++;
+        }
+        return { done, total, pct: Math.round((done / total) * 100) };
+      }
+
+      // ---- HTML Escaping ----
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      // ---- Toast with Undo ----
+      function showToast(message, undoStateSnapshot) {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toast-msg');
+        const undoBtn = document.getElementById('toast-undo-btn');
+        msg.textContent = message;
+        lastUndoSnapshot = undoStateSnapshot || null;
+        if (lastUndoSnapshot) {
+          undoBtn.classList.remove('hidden');
+        } else {
+          undoBtn.classList.add('hidden');
+        }
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+          lastUndoSnapshot = null;
+        }, undoStateSnapshot ? 5000 : 2600);
+      }
+
+      document.getElementById('toast-undo-btn').addEventListener('click', () => {
+        if (!lastUndoSnapshot) return;
+        state = normalizeState(JSON.parse(lastUndoSnapshot));
+        lastUndoSnapshot = null;
+        persistState();
+        document.getElementById('toast').classList.remove('show');
+        render();
+        showToast('Restored');
+      });
+
+      // ---- Rendering: Header ----
+      function renderHeader() {
+        const titleEl = document.getElementById('header-title');
+        const dateEl = document.getElementById('header-date');
+        const progText = document.getElementById('header-progress-text');
+        const progBar = document.getElementById('header-progress-bar');
+
+        titleEl.textContent = currentTab === 'today' ? 'Today' : 'History';
+        dateEl.textContent = formatFriendlyDate(currentTodayKey);
+
+        const comp = getDayCompletion(currentTodayKey);
+        progText.textContent = `${comp.done} of ${comp.total} done`;
+        progBar.style.width = `${comp.pct}%`;
+        progBar.classList.toggle('complete', comp.total > 0 && comp.done === comp.total);
+      }
+
+      // ---- Rendering: Today Tab ----
+      function renderToday() {
+        const container = document.getElementById('today-categories');
+        if (state.categories.length === 0) {
+          container.innerHTML = `
+            <div class="panel-card" style="text-align:center; padding: 28px 16px;">
+              <p style="margin:0 0 12px; color:var(--ht-text-secondary);">No categories yet. Add your first category to start tracking.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const html = state.categories.map((cat) => {
+          const catHabits = state.habits.filter(h => h.categoryId === cat.id);
+          const doneCount = catHabits.filter(h => isChecked(currentTodayKey, h.id)).length;
+
+          const itemsHtml = catHabits.length === 0
+            ? `<div class="empty-category-card">
+                 <span>No habits in ${esc(cat.name)}</span>
+                 <button type="button" class="icon-pill-btn" data-add-habit="${esc(cat.id)}" style="height:30px; font-size:12px;">+ Add habit</button>
+               </div>`
+            : catHabits.map((h) => {
+                const checked = isChecked(currentTodayKey, h.id);
+                let badgeText = '';
+                let badgeClass = '';
+                if (h.type === 'weekly') {
+                  const wc = getWeeklyCount(h.id, currentTodayKey);
+                  badgeText = `${wc}/${h.weeklyTarget} this week`;
+                  if (wc >= h.weeklyTarget) badgeClass = 'goal-met';
+                } else {
+                  const streak = getDailyStreak(h.id, currentTodayKey);
+                  if (streak >= 1) {
+                    badgeText = `${streak}-day streak`;
+                    if (streak >= 3) badgeClass = 'goal-met';
+                  }
+                }
+
+                return `
+                  <div class="habit-swipe-wrap" data-habit-wrap="${esc(h.id)}">
+                    <div class="swipe-actions">
+                      <button type="button" class="swipe-btn edit-swipe" data-edit-habit="${esc(h.id)}">Edit</button>
+                      <button type="button" class="swipe-btn del-swipe" data-delete-habit="${esc(h.id)}">Delete</button>
+                    </div>
+                    <div class="habit-card ${checked ? 'checked' : ''}" data-habit-card="${esc(h.id)}">
+                      <div class="habit-tap-area" data-toggle-habit="${esc(h.id)}" role="checkbox" aria-checked="${checked}" tabindex="0">
+                        <div class="checkbox-box" aria-hidden="true">
+                          <svg viewBox="0 0 16 16"><polyline points="3.2 8.4 6.6 11.8 13 4.6"/></svg>
+                        </div>
+                        <div class="habit-body">
+                          <div class="habit-title">${esc(h.title)}</div>
+                          ${h.subtitle ? `<div class="habit-subtitle">${esc(h.subtitle)}</div>` : ''}
+                        </div>
+                      </div>
+                      <div class="habit-right">
+                        ${badgeText ? `<span class="habit-badge ${badgeClass}">${esc(badgeText)}</span>` : ''}
+                        <button type="button" class="card-menu-btn" data-habit-menu="${esc(h.id)}" aria-label="Habit options">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <div class="category-block">
+              <div class="category-header">
+                <div class="category-name">
+                  <span>${esc(cat.name)}</span>
+                  <span class="category-count">${doneCount}/${catHabits.length}</span>
+                </div>
+                <div class="category-controls">
+                  <button type="button" class="cat-btn" data-add-habit="${esc(cat.id)}" aria-label="Add habit to ${esc(cat.name)}" title="Add habit">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                  <button type="button" class="cat-btn" data-cat-menu="${esc(cat.id)}" aria-label="Category options for ${esc(cat.name)}" title="Category options">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="habit-list">${itemsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = html;
+        attachSwipeHandlers();
+      }
+
+      // ---- Mobile Touch Swipe-to-Edit/Delete ----
+      let openSwipeCard = null;
+
+      function closeOpenSwipe() {
+        if (openSwipeCard) {
+          openSwipeCard.style.transform = '';
+          openSwipeCard = null;
+        }
+      }
+
+      function attachSwipeHandlers() {
+        const cards = document.querySelectorAll('.habit-card');
+        cards.forEach((card) => {
+          let startX = 0;
+          let startY = 0;
+          let deltaX = 0;
+          let isSwiping = false;
+          let baseOffset = 0;
+
+          card.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            if (openSwipeCard && openSwipeCard !== card) closeOpenSwipe();
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            deltaX = 0;
+            isSwiping = false;
+            baseOffset = openSwipeCard === card ? -136 : 0;
+          }, { passive: true });
+
+          card.addEventListener('touchmove', (e) => {
+            if (e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+            if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              isSwiping = true;
+              card.classList.add('dragging');
+            }
+            if (isSwiping) {
+              deltaX = Math.max(-144, Math.min(0, baseOffset + dx));
+              card.style.transform = `translateX(${deltaX}px)`;
+            }
+          }, { passive: true });
+
+          card.addEventListener('touchend', () => {
+            if (!isSwiping) return;
+            card.classList.remove('dragging');
+            if (deltaX < -64) {
+              card.style.transform = 'translateX(-136px)';
+              openSwipeCard = card;
+            } else {
+              card.style.transform = '';
+              if (openSwipeCard === card) openSwipeCard = null;
+            }
+          });
+        });
+      }
+
+      // ---- Rendering: History Tab (Read-Only) ----
+      function heatLevel(pct) {
+        if (pct <= 0) return 0;
+        if (pct < 35) return 1;
+        if (pct < 70) return 2;
+        if (pct < 100) return 3;
+        return 4;
+      }
+
+      function renderHistory() {
+        const container = document.getElementById('history-content');
+        const todayComp = getDayCompletion(currentTodayKey);
+
+        // This week's average (Mon..Today)
+        const monKey = getMondayOfWeek(currentTodayKey);
+        let wkPctSum = 0;
+        let wkDays = 0;
+        let cur = monKey;
+        while (cur <= currentTodayKey && wkDays < 7) {
+          wkPctSum += getDayCompletion(cur).pct;
+          wkDays++;
+          cur = addDays(cur, 1);
+        }
+        const weekAvgPct = wkDays > 0 ? Math.round(wkPctSum / wkDays) : 0;
+
+        // Best streak across daily habits & total check-ins
+        let bestOverallStreak = 0;
+        for (const h of state.habits) {
+          if (h.type === 'daily') {
+            const b = getBestStreak(h.id);
+            if (b > bestOverallStreak) bestOverallStreak = b;
+          }
+        }
+        let totalCheckins = 0;
+        for (const dayObj of Object.values(state.logs)) {
+          totalCheckins += Object.keys(dayObj).length;
+        }
+
+        // Last 7 days strip
+        const last7 = [];
+        for (let i = 6; i >= 0; i--) {
+          last7.push(addDays(currentTodayKey, -i));
+        }
+
+        // 28-day heatmap aligned to Monday..Sunday ending on this week's Sunday
+        const thisWeekSun = addDays(monKey, 6);
+        const gridStart = addDays(thisWeekSun, -27);
+        const heatDays = [];
+        for (let i = 0; i < 28; i++) {
+          heatDays.push(addDays(gridStart, i));
+        }
+
+        if (selectedHistoryDate > currentTodayKey) selectedHistoryDate = currentTodayKey;
+        const selComp = getDayCompletion(selectedHistoryDate);
+
+        const weekStripHtml = last7.map((dk) => {
+          const dt = parseDateKey(dk);
+          const comp = getDayCompletion(dk);
+          const lvl = heatLevel(comp.pct);
+          const dayShort = dt.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
+          return `
+            <button type="button" class="week-day-btn ${dk === selectedHistoryDate ? 'selected' : ''}" data-select-day="${dk}">
+              <span class="week-day-lbl">${dayShort}</span>
+              <span class="week-day-ring heat-lvl-${lvl}">${dt.getDate()}</span>
+              <span class="week-day-pct">${comp.pct}%</span>
+            </button>
+          `;
+        }).join('');
+
+        const heatmapHtml = heatDays.map((dk) => {
+          const dt = parseDateKey(dk);
+          const isFuture = dk > currentTodayKey;
+          const comp = getDayCompletion(dk);
+          const lvl = isFuture ? 0 : heatLevel(comp.pct);
+          return `
+            <button type="button" class="heat-cell heat-lvl-${lvl} ${dk === selectedHistoryDate ? 'selected' : ''} ${isFuture ? 'future' : ''}" data-select-day="${dk}" aria-label="${dk}: ${comp.pct}%">
+              ${dt.getDate()}
+            </button>
+          `;
+        }).join('');
+
+        const dayDetailItems = state.habits.length === 0
+          ? `<div class="panel-hint">No habits configured.</div>`
+          : state.habits.map((h) => {
+              const done = isChecked(selectedHistoryDate, h.id);
+              return `
+                <div class="day-detail-item">
+                  <span>${esc(h.title)}</span>
+                  <span class="status-tag ${done ? 'done' : 'miss'}">${done ? 'Done' : 'Missed'}</span>
+                </div>
+              `;
+            }).join('');
+
+        const last14 = [];
+        for (let i = 13; i >= 0; i--) last14.push(addDays(currentTodayKey, -i));
+
+        const habitStatsHtml = state.habits.length === 0
+          ? `<div class="panel-hint">Add habits on the Today tab to see streaks and progress here.</div>`
+          : state.habits.map((h) => {
+              let metaText = '';
+              if (h.type === 'weekly') {
+                const wc = getWeeklyCount(h.id, currentTodayKey);
+                metaText = `${wc}/${h.weeklyTarget} this week`;
+              } else {
+                const curS = getDailyStreak(h.id, currentTodayKey);
+                const bestS = getBestStreak(h.id);
+                metaText = `${curS}d streak · Best ${bestS}d`;
+              }
+              const dots = last14.map(dk => `<span class="mini-dot ${isChecked(dk, h.id) ? 'on' : ''}" title="${dk}"></span>`).join('');
+              return `
+                <div class="habit-stat-row">
+                  <div class="habit-stat-top">
+                    <span class="habit-stat-name">${esc(h.title)}</span>
+                    <span class="habit-stat-meta">${esc(metaText)}</span>
+                  </div>
+                  <div class="mini-dots">${dots}</div>
+                </div>
+              `;
+            }).join('');
+
+        container.innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Today</div>
+              <div class="stat-value">${todayComp.pct}%</div>
+              <div class="stat-sub">${todayComp.done}/${todayComp.total} habits</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">This Week</div>
+              <div class="stat-value">${weekAvgPct}%</div>
+              <div class="stat-sub">${wkDays} day${wkDays === 1 ? '' : 's'} so far</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Best Streak</div>
+              <div class="stat-value">${bestOverallStreak}d</div>
+              <div class="stat-sub">Daily habits</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Check-ins</div>
+              <div class="stat-value">${totalCheckins}</div>
+              <div class="stat-sub">All time</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title-row">
+              <h3 class="panel-title">Last 7 Days</h3>
+              <span class="panel-hint">Tap a day to inspect</span>
+            </div>
+            <div class="week-strip">${weekStripHtml}</div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title-row">
+              <h3 class="panel-title">4-Week Consistency</h3>
+              <span class="panel-hint">Mon – Sun</span>
+            </div>
+            <div class="heatmap-weekdays">
+              <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            </div>
+            <div class="heatmap-grid">${heatmapHtml}</div>
+            <div class="day-detail-box">
+              <div class="day-detail-head">
+                <span>${formatFriendlyDate(selectedHistoryDate)}${selectedHistoryDate === currentTodayKey ? ' (Today)' : ''}</span>
+                <span class="panel-hint">${selComp.done}/${selComp.total} completed (${selComp.pct}%)</span>
+              </div>
+              <div class="day-detail-list">${dayDetailItems}</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title-row">
+              <h3 class="panel-title">Habit Momentum</h3>
+              <span class="panel-hint">Last 14 days</span>
+            </div>
+            ${habitStatsHtml}
+          </div>
+        `;
+      }
+
+      function render() {
+        renderHeader();
+        document.getElementById('view-today').classList.toggle('active', currentTab === 'today');
+        document.getElementById('view-history').classList.toggle('active', currentTab === 'history');
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === currentTab);
+        });
+        if (currentTab === 'today') {
+          renderToday();
+        } else {
+          renderHistory();
+        }
+      }
+
+      // ---- Modal Helpers ----
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalSheet = document.getElementById('modal-sheet');
+
+      function openModal(innerHtml) {
+        closeOpenSwipe();
+        modalSheet.innerHTML = `<div class="sheet-handle"></div>${innerHtml}`;
+        modalBackdrop.classList.add('open');
+        const closeBtn = modalSheet.querySelector('[data-close-modal]');
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove('open');
+        modalSheet.innerHTML = '';
+      }
+
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) closeModal();
+      });
+
+      // ---- Habit Add / Edit Modal ----
+      function openHabitFormModal(options) {
+        const isEdit = Boolean(options && options.habitId);
+        const habit = isEdit ? state.habits.find(h => h.id === options.habitId) : null;
+        if (isEdit && !habit) return;
+
+        const defaultCatId = (habit && habit.categoryId) || (options && options.categoryId) || (state.categories[0] && state.categories[0].id) || '';
+        let freqType = habit ? habit.type : 'daily';
+        let weeklyTarget = habit ? habit.weeklyTarget : 3;
+
+        const catOptions = state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === defaultCatId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">${isEdit ? 'Edit Habit' : 'New Habit'}</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+          <form id="habit-form">
+            <div class="form-group">
+              <label class="form-label" for="f-title">Habit Name</label>
+              <input id="f-title" class="form-input" type="text" placeholder="e.g. Read 20 pages" value="${esc(habit ? habit.title : '')}" required maxlength="100" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-sub">Subtitle / Note (optional)</label>
+              <input id="f-sub" class="form-input" type="text" placeholder="e.g. Before bed, no phone" value="${esc(habit ? habit.subtitle : '')}" maxlength="160" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-cat">Category</label>
+              <select id="f-cat" class="form-select">${catOptions}</select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tracking Style</label>
+              <div class="segmented">
+                <button type="button" class="seg-btn ${freqType === 'daily' ? 'active' : ''}" data-freq="daily">Daily Streak</button>
+                <button type="button" class="seg-btn ${freqType === 'weekly' ? 'active' : ''}" data-freq="weekly">Weekly Goal</button>
+              </div>
+            </div>
+            <div class="form-group ${freqType === 'weekly' ? '' : 'hidden'}" id="weekly-target-group">
+              <label class="form-label">Times per week</label>
+              <div class="target-stepper">
+                <span style="font-size:14px; font-weight:500;">Target: <strong id="weekly-target-val">${weeklyTarget}</strong> / week</span>
+                <div class="stepper-controls">
+                  <button type="button" class="stepper-btn" id="step-minus">&minus;</button>
+                  <button type="button" class="stepper-btn" id="step-plus">+</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">${isEdit ? 'Save Changes' : 'Add Habit'}</button>
+            ${isEdit ? `<div class="btn-row"><button type="button" class="btn-danger" id="modal-delete-habit">Delete Habit</button></div>` : ''}
+          </form>
+        `);
+
+        const titleInput = document.getElementById('f-title');
+        setTimeout(() => titleInput && titleInput.focus(), 80);
+
+        modalSheet.querySelectorAll('[data-freq]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            freqType = btn.dataset.freq;
+            modalSheet.querySelectorAll('[data-freq]').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('weekly-target-group').classList.toggle('hidden', freqType !== 'weekly');
+          });
+        });
+
+        const valEl = document.getElementById('weekly-target-val');
+        document.getElementById('step-minus').addEventListener('click', () => {
+          weeklyTarget = Math.max(1, weeklyTarget - 1);
+          valEl.textContent = weeklyTarget;
+        });
+        document.getElementById('step-plus').addEventListener('click', () => {
+          weeklyTarget = Math.min(7, weeklyTarget + 1);
+          valEl.textContent = weeklyTarget;
+        });
+
+        document.getElementById('habit-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('f-title').value.trim();
+          const subtitle = document.getElementById('f-sub').value.trim();
+          const categoryId = document.getElementById('f-cat').value;
+          if (!title) return;
+
+          if (isEdit) {
+            habit.title = title;
+            habit.subtitle = subtitle;
+            habit.categoryId = categoryId;
+            habit.type = freqType;
+            habit.weeklyTarget = freqType === 'weekly' ? weeklyTarget : 7;
+            persistState();
+            closeModal();
+            render();
+            showToast('Habit updated');
+          } else {
+            state.habits.push({
+              id: uid('h'),
+              categoryId,
+              title,
+              subtitle,
+              type: freqType,
+              weeklyTarget: freqType === 'weekly' ? weeklyTarget : 7,
+              createdAt: new Date().toISOString()
+            });
+            persistState();
+            closeModal();
+            render();
+            showToast('Habit added');
+          }
+        });
+
+        const delBtn = document.getElementById('modal-delete-habit');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => deleteHabitWithUndo(habit.id));
+        }
+      }
+
+      function deleteHabitWithUndo(habitId) {
+        const idx = state.habits.findIndex(h => h.id === habitId);
+        if (idx === -1) return;
+        const snapshot = JSON.stringify(state);
+        const removed = state.habits[idx];
+        state.habits.splice(idx, 1);
+        persistState();
+        closeModal();
+        render();
+        showToast(`Deleted "${removed.title}"`, snapshot);
+      }
+
+      function moveHabit(habitId, direction) {
+        const h = state.habits.find(x => x.id === habitId);
+        if (!h) return;
+        const sameCatIndices = [];
+        state.habits.forEach((item, i) => {
+          if (item.categoryId === h.categoryId) sameCatIndices.push(i);
+        });
+        const pos = sameCatIndices.indexOf(state.habits.indexOf(h));
+        const targetPos = pos + direction;
+        if (targetPos < 0 || targetPos >= sameCatIndices.length) return;
+        const a = sameCatIndices[pos];
+        const b = sameCatIndices[targetPos];
+        const tmp = state.habits[a];
+        state.habits[a] = state.habits[b];
+        state.habits[b] = tmp;
+        persistState();
+        closeModal();
+        render();
+      }
+
+      function openHabitMenuModal(habitId) {
+        const h = state.habits.find(x => x.id === habitId);
+        if (!h) return;
+        const sameCat = state.habits.filter(x => x.categoryId === h.categoryId);
+        const idx = sameCat.findIndex(x => x.id === habitId);
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">${esc(h.title)}</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+          <div class="action-list">
+            <button type="button" class="action-item" id="act-edit">
+              <span>Edit habit details</span>
+              <span style="color:var(--ht-text-muted)">›</span>
+            </button>
+            ${idx > 0 ? `<button type="button" class="action-item" id="act-up"><span>Move up</span><span style="color:var(--ht-text-muted)">↑</span></button>` : ''}
+            ${idx < sameCat.length - 1 ? `<button type="button" class="action-item" id="act-down"><span>Move down</span><span style="color:var(--ht-text-muted)">↓</span></button>` : ''}
+            <button type="button" class="action-item danger" id="act-del">
+              <span>Delete habit</span>
+            </button>
+          </div>
+        `);
+
+        document.getElementById('act-edit').addEventListener('click', () => openHabitFormModal({ habitId }));
+        const up = document.getElementById('act-up');
+        if (up) up.addEventListener('click', () => moveHabit(habitId, -1));
+        const down = document.getElementById('act-down');
+        if (down) down.addEventListener('click', () => moveHabit(habitId, 1));
+        document.getElementById('act-del').addEventListener('click', () => deleteHabitWithUndo(habitId));
+      }
+
+      // ---- Category Modals ----
+      function openCategoryFormModal(catId) {
+        const isEdit = Boolean(catId);
+        const cat = isEdit ? state.categories.find(c => c.id === catId) : null;
+        if (isEdit && !cat) return;
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">${isEdit ? 'Rename Category' : 'New Category'}</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+          <form id="cat-form">
+            <div class="form-group">
+              <label class="form-label" for="f-cat-name">Category Name</label>
+              <input id="f-cat-name" class="form-input" type="text" placeholder="e.g. Mind, Work, Nutrition" value="${esc(cat ? cat.name : '')}" required maxlength="50" />
+            </div>
+            <button type="submit" class="btn-primary">${isEdit ? 'Save Name' : 'Create Category'}</button>
+          </form>
+        `);
+
+        const inp = document.getElementById('f-cat-name');
+        setTimeout(() => inp && inp.focus(), 80);
+
+        document.getElementById('cat-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = inp.value.trim();
+          if (!name) return;
+          if (isEdit) {
+            cat.name = name;
+            persistState();
+            closeModal();
+            render();
+            showToast('Category renamed');
+          } else {
+            state.categories.push({ id: uid('cat'), name });
+            persistState();
+            closeModal();
+            render();
+            showToast(`Added "${name}"`);
+          }
+        });
+      }
+
+      function moveCategory(catId, direction) {
+        const idx = state.categories.findIndex(c => c.id === catId);
+        const target = idx + direction;
+        if (idx === -1 || target < 0 || target >= state.categories.length) return;
+        const tmp = state.categories[idx];
+        state.categories[idx] = state.categories[target];
+        state.categories[target] = tmp;
+        persistState();
+        closeModal();
+        render();
+      }
+
+      function openDeleteCategoryConfirm(catId) {
+        const cat = state.categories.find(c => c.id === catId);
+        if (!cat) return;
+        const count = state.habits.filter(h => h.categoryId === catId).length;
+        const others = state.categories.filter(c => c.id !== catId);
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">Delete "${esc(cat.name)}"?</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+          <p style="margin:0 0 14px; font-size:13.5px; color:var(--ht-text-secondary);">
+            ${count === 0
+              ? 'This category has no habits.'
+              : `This category contains ${count} habit${count === 1 ? '' : 's'}. Choose what to do with them:`}
+          </p>
+          <div class="action-list">
+            ${count > 0 && others.length > 0 ? `
+              <button type="button" class="action-item" id="del-cat-move">
+                <span>Delete category &amp; move ${count} habit${count === 1 ? '' : 's'} to "${esc(others[0].name)}"</span>
+              </button>` : ''}
+            <button type="button" class="action-item danger" id="del-cat-all">
+              <span>${count > 0 ? `Delete category and its ${count} habit${count === 1 ? '' : 's'}` : 'Delete category'}</span>
+            </button>
+          </div>
+        `);
+
+        const moveBtn = document.getElementById('del-cat-move');
+        if (moveBtn) {
+          moveBtn.addEventListener('click', () => {
+            const snapshot = JSON.stringify(state);
+            const destId = others[0].id;
+            state.habits.forEach(h => { if (h.categoryId === catId) h.categoryId = destId; });
+            state.categories = state.categories.filter(c => c.id !== catId);
+            persistState();
+            closeModal();
+            render();
+            showToast(`Deleted "${cat.name}"`, snapshot);
+          });
+        }
+
+        document.getElementById('del-cat-all').addEventListener('click', () => {
+          const snapshot = JSON.stringify(state);
+          state.habits = state.habits.filter(h => h.categoryId !== catId);
+          state.categories = state.categories.filter(c => c.id !== catId);
+          persistState();
+          closeModal();
+          render();
+          showToast(`Deleted "${cat.name}"`, snapshot);
+        });
+      }
+
+      function openCategoryMenuModal(catId) {
+        const idx = state.categories.findIndex(c => c.id === catId);
+        if (idx === -1) return;
+        const cat = state.categories[idx];
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">${esc(cat.name)}</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+          <div class="action-list">
+            <button type="button" class="action-item" id="cat-add-h"><span>Add habit to ${esc(cat.name)}</span><span>+</span></button>
+            <button type="button" class="action-item" id="cat-rename"><span>Rename category</span><span>›</span></button>
+            ${idx > 0 ? `<button type="button" class="action-item" id="cat-up"><span>Move category up</span><span>↑</span></button>` : ''}
+            ${idx < state.categories.length - 1 ? `<button type="button" class="action-item" id="cat-down"><span>Move category down</span><span>↓</span></button>` : ''}
+            <button type="button" class="action-item danger" id="cat-del"><span>Delete category</span></button>
+          </div>
+        `);
+
+        document.getElementById('cat-add-h').addEventListener('click', () => openHabitFormModal({ categoryId: catId }));
+        document.getElementById('cat-rename').addEventListener('click', () => openCategoryFormModal(catId));
+        const up = document.getElementById('cat-up');
+        if (up) up.addEventListener('click', () => moveCategory(catId, -1));
+        const down = document.getElementById('cat-down');
+        if (down) down.addEventListener('click', () => moveCategory(catId, 1));
+        document.getElementById('cat-del').addEventListener('click', () => openDeleteCategoryConfirm(catId));
+      }
+
+      // ---- Sync Code Compression / Decompression (Account-Free Cross-Device) ----
+      async function encodeSyncCode(dataObj) {
+        const rawBytes = new TextEncoder().encode(JSON.stringify(dataObj));
+        if (typeof CompressionStream !== 'undefined') {
+          try {
+            const cs = new CompressionStream('deflate-raw');
+            const writer = cs.writable.getWriter();
+            writer.write(rawBytes);
+            writer.close();
+            const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+            return 'HT1:' + bytesToBase64Url(compressed);
+          } catch (_) {}
+        }
+        return 'HT0:' + bytesToBase64Url(rawBytes);
+      }
+
+      async function decodeSyncCode(code) {
+        const clean = String(code || '').trim();
+        if (clean.startsWith('HT1:')) {
+          if (typeof DecompressionStream === 'undefined') {
+            throw new Error('This browser cannot decompress HT1 sync codes.');
+          }
+          const bytes = base64UrlToBytes(clean.slice(4));
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const out = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+          return normalizeState(JSON.parse(new TextDecoder().decode(out)));
+        }
+        if (clean.startsWith('HT0:')) {
+          const bytes = base64UrlToBytes(clean.slice(4));
+          return normalizeState(JSON.parse(new TextDecoder().decode(bytes)));
+        }
+        // Also accept raw JSON pasted directly
+        return normalizeState(JSON.parse(clean));
+      }
+
+      function mergeStates(localState, incomingState) {
+        const tLocal = Date.parse(localState.updatedAt) || 0;
+        const tIn = Date.parse(incomingState.updatedAt) || 0;
+        const newer = tIn >= tLocal ? incomingState : localState;
+        const older = tIn >= tLocal ? localState : incomingState;
+
+        // Union of categories (newer order first, preserve any unique older ones)
+        const catMap = new Map();
+        newer.categories.forEach(c => catMap.set(c.id, c));
+        older.categories.forEach(c => { if (!catMap.has(c.id)) catMap.set(c.id, c); });
+
+        // Union of habits (newer order & edits win, preserve any unique older ones)
+        const habitMap = new Map();
+        newer.habits.forEach(h => habitMap.set(h.id, h));
+        older.habits.forEach(h => { if (!habitMap.has(h.id)) habitMap.set(h.id, h); });
+
+        // Union of all logged check-ins so neither device loses history
+        const mergedLogs = {};
+        const allDates = new Set([...Object.keys(localState.logs), ...Object.keys(incomingState.logs)]);
+        for (const dk of allDates) {
+          mergedLogs[dk] = Object.assign({}, older.logs[dk] || {}, newer.logs[dk] || {});
+        }
+
+        return normalizeState({
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          themePreference: localState.themePreference,
+          categories: Array.from(catMap.values()),
+          habits: Array.from(habitMap.values()),
+          logs: mergedLogs
+        });
+      }
+
+      // ---- Export Updated Self-Contained HTML Artifact ----
+      function exportUpdatedHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        // Clean dynamic UI inside clone so exported HTML boots pristine
+        const noticeEl = clone.querySelector('#storage-notice-slot');
+        if (noticeEl) noticeEl.innerHTML = '';
+        const todayEl = clone.querySelector('#today-categories');
+        if (todayEl) todayEl.innerHTML = '';
+        const histEl = clone.querySelector('#history-content');
+        if (histEl) histEl.innerHTML = '';
+        const backdrop = clone.querySelector('#modal-backdrop');
+        if (backdrop) backdrop.classList.remove('open');
+        const sheet = clone.querySelector('#modal-sheet');
+        if (sheet) sheet.innerHTML = '';
+        const toast = clone.querySelector('#toast');
+        if (toast) toast.classList.remove('show');
+        // Remove blob manifest / dynamic icon links (re-generated on load)
+        clone.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]').forEach(n => n.remove());
+
+        const seedEl = clone.querySelector('#embedded-seed-data');
+        if (seedEl) {
+          seedEl.textContent = JSON.stringify(state).replace(/<\//g, '<\\/');
+        }
+
+        const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `habit-tracker-${getTodayKey()}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('Exported updated HTML artifact');
+      }
+
+      function exportJsonBackup() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `habit-tracker-backup-${getTodayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('Downloaded JSON backup');
+      }
+
+      // ---- Sync, Export & Appearance Sheet ----
+      async function openSyncModal() {
+        const syncCode = await encodeSyncCode(state);
+        const canNativeShare = typeof navigator.share === 'function';
+        const curTheme = state.themePreference || 'system';
+        const activeLayers = [
+          storageCaps.localOk ? 'localStorage' : null,
+          storageCaps.hashOk ? 'URL Hash' : null,
+          storageCaps.windowNameOk ? 'Tab Memory' : null,
+          storageCaps.sessionOk ? 'sessionStorage' : null
+        ].filter(Boolean).join(' · ');
+
+        openModal(`
+          <div class="sheet-header">
+            <h2 class="sheet-title">Sync, Export &amp; Settings</h2>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">&times;</button>
+          </div>
+
+          <div class="sync-block">
+            <h4>Storage Status</h4>
+            <p style="margin-bottom:0;">
+              ${storageCaps.isRestrictedPreview
+                ? '<strong>Preview sandbox detected:</strong> This preview frame restricts persistent browser storage when refreshed by the host app. Tap <strong>Export Updated HTML Artifact</strong> below and open it in <strong>Safari</strong> (or add to Home Screen) so your records persist permanently across refreshes.'
+                : `Active persistence: <strong>${esc(activeLayers || 'URL Hash')}</strong>. Every check-off and edit saves automatically and survives refreshes.`}
+            </p>
+          </div>
+
+          <div class="sync-block">
+            <h4>1-Tap Transfer to Another Device</h4>
+            <p>Copy or AirDrop this Sync Code to transfer your latest progress &amp; items to iPhone, iPad, or Mac.</p>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-primary" id="copy-sync-btn" style="flex:1;">Copy Sync Code</button>
+              ${canNativeShare ? `<button type="button" class="btn-secondary" id="share-sync-btn" style="flex:1;">Share / AirDrop</button>` : ''}
+            </div>
+          </div>
+
+          <div class="sync-block">
+            <h4>Import Sync Code</h4>
+            <p>Paste a Sync Code from your other device below. <strong>Merge</strong> safely combines check-ins from both devices.</p>
+            <textarea id="import-sync-input" class="form-textarea" placeholder="Paste HT1:... code here"></textarea>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="import-merge-btn" style="flex:1;">Merge Progress</button>
+              <button type="button" class="btn-secondary" id="import-replace-btn" style="flex:1;">Replace All</button>
+            </div>
+          </div>
+
+          <div class="sync-block">
+            <h4>Export Updated Artifact &amp; Backup</h4>
+            <p>Download a fresh self-contained HTML file with all your current habits and history baked in, or save/restore a JSON backup.</p>
+            <button type="button" class="btn-secondary" id="export-html-btn" style="margin-bottom:8px;">Export Updated HTML Artifact</button>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary" id="export-json-btn" style="flex:1;">Save JSON</button>
+              <button type="button" class="btn-secondary" id="import-json-btn" style="flex:1;">Restore JSON</button>
+            </div>
+          </div>
+
+          <div class="sync-block">
+            <h4>Appearance</h4>
+            <p>Defaults to your iPhone/Mac system appearance automatically.</p>
+            <div class="segmented three">
+              <button type="button" class="seg-btn ${curTheme === 'system' ? 'active' : ''}" data-set-theme="system">Auto</button>
+              <button type="button" class="seg-btn ${curTheme === 'light' ? 'active' : ''}" data-set-theme="light">Light</button>
+              <button type="button" class="seg-btn ${curTheme === 'dark' ? 'active' : ''}" data-set-theme="dark">Dark</button>
+            </div>
+          </div>
+
+          <details class="pwa-guide">
+            <summary><span>How to install on iPhone Home Screen (Safari PWA)</span><span>▾</span></summary>
+            <ol>
+              <li>Tap <strong>Export Updated HTML Artifact</strong> above to save the single HTML file.</li>
+              <li>Drop that file onto any free zero-account static host (such as <em>Netlify Drop</em> or <em>Tiiny.host</em>) to get a private HTTPS link.</li>
+              <li>Open that link in <strong>iOS Safari</strong> → tap <strong>Share</strong> → <strong>Add to Home Screen</strong>. It will open full-screen like a native app and auto-save every tap.</li>
+            </ol>
+          </details>
+        `);
+
+        document.getElementById('copy-sync-btn').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(syncCode);
+            showToast('Sync Code copied to clipboard');
+          } catch (_) {
+            const ta = document.getElementById('import-sync-input');
+            ta.value = syncCode;
+            ta.select();
+            document.execCommand('copy');
+            showToast('Sync Code selected & copied');
+          }
+        });
+
+        const shareBtn = document.getElementById('share-sync-btn');
+        if (shareBtn) {
+          shareBtn.addEventListener('click', async () => {
+            try {
+              await navigator.share({ title: 'Habit Tracker Sync Code', text: syncCode });
+            } catch (_) {}
+          });
+        }
+
+        async function handleImport(mode) {
+          const raw = document.getElementById('import-sync-input').value.trim();
+          if (!raw) {
+            showToast('Paste a Sync Code first');
+            return;
+          }
+          try {
+            const incoming = await decodeSyncCode(raw);
+            const snapshot = JSON.stringify(state);
+            state = mode === 'merge' ? mergeStates(state, incoming) : incoming;
+            persistState();
+            applyTheme();
+            closeModal();
+            render();
+            showToast(mode === 'merge' ? 'Merged progress from Sync Code' : 'Replaced data from Sync Code', snapshot);
+          } catch (err) {
+            showToast('Invalid Sync Code format');
+          }
+        }
+
+        document.getElementById('import-merge-btn').addEventListener('click', () => handleImport('merge'));
+        document.getElementById('import-replace-btn').addEventListener('click', () => handleImport('replace'));
+        document.getElementById('export-html-btn').addEventListener('click', exportUpdatedHtml);
+        document.getElementById('export-json-btn').addEventListener('click', exportJsonBackup);
+        document.getElementById('import-json-btn').addEventListener('click', () => {
+          document.getElementById('json-file-input').click();
+        });
+
+        modalSheet.querySelectorAll('[data-set-theme]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.themePreference = btn.dataset.setTheme;
+            persistState(true);
+            applyTheme();
+            modalSheet.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b === btn));
+          });
+        });
+      }
+
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const incoming = normalizeState(JSON.parse(String(reader.result || '')));
+            const snapshot = JSON.stringify(state);
+            state = incoming;
+            persistState();
+            applyTheme();
+            closeModal();
+            render();
+            showToast('Restored from JSON backup', snapshot);
+          } catch (_) {
+            showToast('Could not read JSON backup');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // ---- Global Event Delegation ----
+      document.getElementById('today-categories').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-add-habit]');
+        if (addBtn) {
+          openHabitFormModal({ categoryId: addBtn.dataset.addHabit });
+          return;
+        }
+        const catMenuBtn = e.target.closest('[data-cat-menu]');
+        if (catMenuBtn) {
+          openCategoryMenuModal(catMenuBtn.dataset.catMenu);
+          return;
+        }
+        const habitMenuBtn = e.target.closest('[data-habit-menu]');
+        if (habitMenuBtn) {
+          openHabitMenuModal(habitMenuBtn.dataset.habitMenu);
+          return;
+        }
+        const editSwipe = e.target.closest('[data-edit-habit]');
+        if (editSwipe) {
+          openHabitFormModal({ habitId: editSwipe.dataset.editHabit });
+          return;
+        }
+        const delSwipe = e.target.closest('[data-delete-habit]');
+        if (delSwipe) {
+          deleteHabitWithUndo(delSwipe.dataset.deleteHabit);
+          return;
+        }
+        const toggleArea = e.target.closest('[data-toggle-habit]');
+        if (toggleArea) {
+          if (openSwipeCard) {
+            closeOpenSwipe();
+            return;
+          }
+          toggleTodayHabit(toggleArea.dataset.toggleHabit);
+        }
+      });
+
+      document.getElementById('today-categories').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const toggleArea = e.target.closest('[data-toggle-habit]');
+        if (toggleArea) {
+          e.preventDefault();
+          toggleTodayHabit(toggleArea.dataset.toggleHabit);
+        }
+      });
+
+      document.getElementById('history-content').addEventListener('click', (e) => {
+        const dayBtn = e.target.closest('[data-select-day]');
+        if (dayBtn && !dayBtn.classList.contains('future')) {
+          selectedHistoryDate = dayBtn.dataset.selectDay;
+          renderHistory();
+        }
+      });
+
+      document.getElementById('add-category-btn').addEventListener('click', () => openCategoryFormModal(null));
+      document.getElementById('open-sync-btn').addEventListener('click', openSyncModal);
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          if (currentTab === 'history') selectedHistoryDate = currentTodayKey;
+          render();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      });
+
+      // ---- Automatic Midnight Rollover Watcher ----
+      function checkMidnightRollover() {
+        const nowKey = getTodayKey();
+        if (nowKey !== currentTodayKey) {
+          currentTodayKey = nowKey;
+          selectedHistoryDate = nowKey;
+          render();
+          showToast('New day started — habits reset for today');
+        }
+      }
+
+      setInterval(checkMidnightRollover, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkMidnightRollover();
+      });
+      window.addEventListener('focus', checkMidnightRollover);
+
+      function renderStorageNotice() {
+        const slot = document.getElementById('storage-notice-slot');
+        if (!slot) return;
+        if (!storageCaps.isRestrictedPreview) {
+          slot.innerHTML = '';
+          return;
+        }
+        slot.innerHTML = `
+          <div class="storage-notice">
+            <span><strong>Preview sandbox:</strong> Refreshing this chat viewer resets iframe storage. Export &amp; open in Safari to persist permanently.</span>
+            <button type="button" class="storage-notice-btn" id="notice-export-btn">Export HTML</button>
+          </div>
+        `;
+        const btn = document.getElementById('notice-export-btn');
+        if (btn) btn.addEventListener('click', exportUpdatedHtml);
+      }
+
+      // Initial render (never overwrite existing saved data on boot)
+      updateSaveIndicator(false);
+      renderStorageNotice();
+      render();
+    })();
+  </script>
+</body>
+</html>
